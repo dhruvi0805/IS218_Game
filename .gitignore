@@ -1,3 +1,7 @@
 node_modules/
+instance/
+.venv/
+__pycache__/
+.pytest_cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/

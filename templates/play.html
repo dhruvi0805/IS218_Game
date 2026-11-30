@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · NeuroNet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='play.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='account.css') }}">
+</head>
+<body>
+{% macro csrf() -%}
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+{%- endmacro %}
+<main class="account-shell{% if view == 'auth' %} auth-shell{% endif %}">
+  {% if g.user %}
+  <header class="account-header">
+    <a class="brand" href="{{ url_for('home') }}">NeuroNet</a>
+    <nav aria-label="Account">
+      <a href="{{ url_for('home') }}">Training</a>
+      <a href="{{ url_for('history') }}">History</a>
+      <a href="{{ url_for('settings') }}">Settings</a>
+      <form action="{{ url_for('signout') }}" method="post">{{ csrf() }}<button class="secondary">Sign out</button></form>
+    </nav>
+  </header>
+  {% endif %}
+  <section class="card account-card" aria-labelledby="page-title">
+    {% if view == 'auth' %}<p class="brand">NeuroNet</p>{% endif %}
+    {% if view == 'home' %}<p class="eyebrow">{{ g.user.display_name }}</p>{% endif %}
+    <h1 id="page-title">{{ title }}</h1>
+    {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+    {% if view == 'auth' %}
+      <p>Practice number patterns and keep track of your results.</p>
+      <form method="post" class="fields">
+        {{ csrf() }}
+        {% if registering %}
+        <label>Display name <input name="display_name" autocomplete="nickname" maxlength="40" required></label>
+        {% endif %}
+        <label>Username <input name="username" autocomplete="username" maxlength="40" {% if registering %}minlength="3"{% endif %} required></label>
+        <label>Password <input type="password" name="password" autocomplete="{{ 'new-password' if registering else 'current-password' }}" maxlength="128" {% if registering or demo %}aria-describedby="password-hint"{% endif %} {% if registering and not demo %}minlength="8"{% endif %} {% if not (registering and demo) %}required{% endif %}>
+          {% if demo %}<small id="password-hint">Demo password: NeuroNet</small>
+          {% elif registering %}<small id="password-hint">Use at least eight characters.</small>{% endif %}
+        </label>
+        <button>{{ title }}</button>
+      </form>
+      <p class="auth-switch">
+        {% if registering %}Already have an account? <a href="{{ url_for('signin') }}">Sign in</a>
+        {% else %}New to NeuroNet? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}
+      </p>
+    {% elif view == 'home' %}
+      <nav class="layout-picker" aria-label="Progress layout">
+        <a href="{{ url_for('home', layout='list') }}"{% if layout == 'list' %} aria-current="page"{% endif %}>Activity list</a>
+        <a href="{{ url_for('home', layout='network') }}"{% if layout == 'network' %} aria-current="page"{% endif %}>Skill network</a>
+      </nav>
+      <ul class="activity-layout {{ layout }}">
+        <li class="activity"><strong>Pattern Recognition</strong><span>{{ 'Completed' if completed else 'Ready' }}</span><a href="{{ url_for('challenge') }}">{{ 'Play again' if completed else 'Start challenge' }}</a></li>
+        <li class="activity"><strong>Memory</strong><span>Unavailable</span></li>
+        <li class="activity"><strong>Focus</strong><span>Unavailable</span></li>
+      </ul>
+    {% elif view == 'challenge' %}
+      <p>Enter the next number in each sequence.</p>
+      <form method="post" class="fields">
+        {{ csrf() }}
+        <input type="hidden" name="submission" value="{{ submission }}">
+        <ol class="questions">
+          {% for sequence, answer, rule in questions %}
+          <li><label><span class="sequence">{{ sequence }}, ?</span>
+            <input type="number" step="1" name="answer_{{ loop.index }}" aria-label="Next number for {{ sequence }}" value="{{ answers[loop.index0] if answers else '' }}" required>
+          </label></li>
+          {% endfor %}
+        </ol>
+        <button>Save result</button>
+      </form>
+    {% elif view == 'result' %}
+      <p class="score">{{ attempt.score }} / {{ total }}</p>
+      <p>Saved to your attempt history.</p>
+      <ol class="results">
+      {% for question, answer in feedback %}
+        <li>
+          <strong>{{ question[0] }}, {{ question[1] }}</strong>
+          <span>{{ 'Correct' if answer == question[1] else 'Your answer was ' ~ answer }}. {{ question[2] }}</span>
+        </li>
+      {% endfor %}
+      </ol>
+      <a href="{{ url_for('history') }}">View attempt history</a>
+    {% elif view == 'history' %}
+      {% if attempts %}
+      <ul class="history">
+        {% for attempt in attempts %}
+        <li><a href="{{ url_for('result', submission=attempt.submission_id) }}">{{ attempt.activity }}</a>
+          <span>{{ attempt.score }} / {{ total }}</span><small>{{ attempt.completed_at }} UTC</small></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No attempts yet.</p><a href="{{ url_for('challenge') }}">Start challenge</a>
+      {% endif %}
+    {% elif view == 'settings' %}
+      {% if saved %}<p role="status">Changes saved.</p>{% endif %}
+      <form method="post" class="fields">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="name">
+        <label>Display name <input name="display_name" autocomplete="nickname" value="{{ g.user.display_name }}" maxlength="40" required></label>
+        <button>Save display name</button>
+      </form>
+      <form method="post" class="fields password-form">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="password">
+        <label>Current password <input name="current_password" type="password" maxlength="128" autocomplete="current-password" {% if demo %}aria-describedby="current-password-hint"{% endif %} required>
+          {% if demo %}<small id="current-password-hint">Demo password: NeuroNet</small>{% endif %}
+        </label>
+        <label>New password <input name="new_password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+        {% if demo %}<small>The local demo will still use NeuroNet to sign in.</small>{% endif %}
+        <button>Update password</button>
+      </form>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
