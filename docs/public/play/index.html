@@ -5,17 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100e22">
 <title>NeuroNet V2 · Brain Training</title>
-<link rel="stylesheet" href="./play.css?v=selection-layout">
+<link rel="stylesheet" href="./play.css">
 <script type="module" src="./map.js"></script>
 </head>
 <body>
 <main class="entry">
   <section id="welcome" class="card" aria-labelledby="welcome-title">
     <h1 id="welcome-title">NeuroNet</h1>
-    <form id="player-form">
-      <label for="display-name">Display name</label>
-      <input id="display-name" type="text" maxlength="40" required>
-      <button type="submit">Continue</button>
+    <h2 id="entry-title">Sign in</h2>
+    <form id="player-form" aria-labelledby="entry-title" novalidate>
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username" maxlength="40" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" aria-describedby="password-hint" required>
+      <small id="password-hint">Demo password: NeuroNet</small>
+      <p id="entry-error" role="alert"></p>
+      <button id="entry-submit" type="submit">Sign in</button>
+      <button id="entry-switch" type="button">Create an account</button>
     </form>
   </section>
   <nav class="brain-map" id="brain-map" aria-label="Brain regions" hidden>

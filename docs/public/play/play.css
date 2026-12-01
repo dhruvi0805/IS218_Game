@@ -31,7 +31,15 @@ button:hover{background:#e1d1ff}
 
 .entry,.game-page{min-height:100vh;display:grid;align-content:center;justify-items:center;padding-block:1.5rem}
 #welcome,#training{width:min(100%,44rem);margin-inline:auto}
-#welcome input{width:min(100%,22rem);margin-bottom:.85rem}
+#welcome h2{margin:1.15rem 0 0}
+#welcome input{display:block;width:min(100%,22rem)}
+#username{margin-bottom:.85rem}
+#password-hint{display:block;color:var(--muted);margin:.35rem 0 .8rem}
+#entry-error{color:#ffc0ce;margin-bottom:.8rem}
+#entry-error:empty{margin:0}
+#entry-switch{background:transparent;color:var(--accent);border:1px solid var(--line)}
+#entry-switch:hover{background:var(--line);color:var(--text)}
+#player-form button{margin:0 .35rem .35rem 0}
 .brain-map:not([hidden]){display:grid;width:min(100%,56rem);margin:0}
 .region{display:grid;place-content:center;text-align:center}
 .region small{display:block;font-weight:500;font-size:.8em;margin-top:.2rem}

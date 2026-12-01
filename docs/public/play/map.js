@@ -3,7 +3,14 @@ import { displayNameKey, xpKey } from './session.js';
 const map = document.getElementById('brain-map');
 const welcome = document.getElementById('welcome');
 const form = document.getElementById('player-form');
-const displayName = document.getElementById('display-name');
+const username = document.getElementById('username');
+const password = document.getElementById('password');
+const title = document.getElementById('entry-title');
+const submit = document.getElementById('entry-submit');
+const modeSwitch = document.getElementById('entry-switch');
+const error = document.getElementById('entry-error');
+
+let creatingAccount = false;
 
 function showMap() {
   const xp = Number(sessionStorage.getItem(xpKey)) || 0;
@@ -15,14 +22,32 @@ function showMap() {
 
 form.addEventListener('submit', event => {
   event.preventDefault();
-  const name = displayName.value.trim();
-  if (!name) {
-    displayName.value = '';
-    displayName.reportValidity();
+  const name = username.value.trim();
+  if (!name || password.value !== 'NeuroNet') {
+    const invalid = name ? password : username;
+    error.textContent = !name ? 'Enter a username.' : 'Enter NeuroNet as the password.';
+    username.removeAttribute('aria-invalid');
+    password.removeAttribute('aria-invalid');
+    invalid.setAttribute('aria-invalid', 'true');
+    invalid.focus();
     return;
   }
   sessionStorage.setItem(displayNameKey, name);
+  form.reset();
   showMap();
+});
+
+modeSwitch.addEventListener('click', () => {
+  creatingAccount = !creatingAccount;
+  title.textContent = creatingAccount ? 'Create an account' : 'Sign in';
+  submit.textContent = creatingAccount ? 'Create demo account' : 'Sign in';
+  modeSwitch.textContent = creatingAccount ? 'Back to sign in' : 'Create an account';
+  password.autocomplete = creatingAccount ? 'new-password' : 'current-password';
+  password.value = '';
+  error.textContent = '';
+  username.removeAttribute('aria-invalid');
+  password.removeAttribute('aria-invalid');
+  username.focus();
 });
 
 if (sessionStorage.getItem(displayNameKey)) showMap();

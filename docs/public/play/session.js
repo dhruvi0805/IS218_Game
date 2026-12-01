@@ -1,2 +1,2 @@
-export const displayNameKey = 'neuronet-display-name';
+export const displayNameKey = 'neuronet-demo-username';
 export const xpKey = 'neuronet-xp';
