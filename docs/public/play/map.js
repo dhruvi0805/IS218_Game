@@ -1,3 +1,4 @@
+import { mountBrain } from './brain.js';
 import { displayNameKey, xpKey } from './session.js';
 
 const map = document.getElementById('brain-map');
@@ -11,13 +12,18 @@ const modeSwitch = document.getElementById('entry-switch');
 const error = document.getElementById('entry-error');
 
 let creatingAccount = false;
+let mapShown = false;
 
 function showMap() {
   const xp = Number(sessionStorage.getItem(xpKey)) || 0;
   map.style.setProperty('--glow', Math.min(1, xp / 1000));
   welcome.hidden = true;
   map.hidden = false;
-  map.querySelector('a').focus();
+  map.querySelector('h2').focus();
+  if (!mapShown) {
+    mapShown = true;
+    mountBrain(map);
+  }
 }
 
 form.addEventListener('submit', event => {
@@ -51,4 +57,3 @@ modeSwitch.addEventListener('click', () => {
 });
 
 if (sessionStorage.getItem(displayNameKey)) showMap();
-

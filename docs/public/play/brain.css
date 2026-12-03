@@ -1,0 +1,58 @@
+.brain-map.holographic-map {
+  width: 100%;
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid #26485e;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 36% 52%, #103752, transparent 58%), #070e1c;
+}
+.holographic-map::before { display: none; }
+.map-header { grid-column: 1 / -1; }
+.map-header h2 { margin: 0; font-size: clamp(1.8rem, 5vw, 3.4rem); letter-spacing: -.05em; }
+.map-header p { margin: .3rem 0 0; color: #aec8dd; }
+.brain-stage { position: relative; min-width: 0; }
+.brain-model {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.12;
+  background: radial-gradient(ellipse at center, #1b6c942f, transparent 64%);
+  touch-action: manipulation;
+}
+.rotation-controls { display: flex; justify-content: center; gap: .5rem; }
+.rotation-controls button {
+  background: #112338;
+  border: 1px solid #416780;
+  color: #d6f1ff;
+  font-size: .85rem;
+}
+.skill-sectors { display: grid; gap: .55rem; }
+.brain-stage[hidden] + .skill-sectors { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.skill-sector {
+  border: 1px solid color-mix(in srgb, var(--sector) 34%, #122136);
+  border-left: 3px solid var(--sector);
+  background: #0c1729;
+  border-radius: 10px;
+  padding: 0 .75rem .45rem;
+}
+.skill-sector.is-active {
+  border-color: var(--sector);
+  background: color-mix(in srgb, var(--sector) 18%, #0c1729);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--sector) 34%, transparent);
+}
+.sector-label, .sector-label:hover {
+  text-align: left;
+  padding: .35rem 0;
+  width: 100%;
+  background: transparent;
+  color: var(--sector);
+}
+.skill-sector ul { list-style: none; margin: -.2rem 0 0; padding: 0; color: #e0eaf6; font-size: .84rem; }
+.skill-sector small { margin-left: .35em; color: #adbed1; }
+.skill-sector a { color: #e0f6ff; font-weight: 750; display: inline-block; padding-block: .25rem; }
+.skill-sector a small { color: #8fe7ff; }
+@media (max-width: 760px) {
+  .brain-map.holographic-map { grid-template-columns: minmax(0, 1fr); }
+  .brain-model { max-height: 390px; }
+}
