@@ -33,6 +33,7 @@ uniform vec3 palette[6];
 uniform float active;
 uniform float pixelRatio;
 uniform bool picking;
+uniform bool isolateHighlight;
 varying vec3 surfaceNormal;
 varying vec3 surfacePosition;
 varying float region;
@@ -50,6 +51,9 @@ void main() {
   float light = max(dot(n, normalize(vec3(-.55, .65, .72))), 0.0);
   float scan = .66 + .34 * smoothstep(.12, .8, fract(gl_FragCoord.y / (3.2 * pixelRatio)));
   float selected = 1.0 - step(.25, abs(region - active));
+  if (isolateHighlight && active >= 0.0) {
+    tint = mix(vec3(.18, .38, .72), vec3(1.0, .66, .16), selected);
+  }
   vec3 ice = vec3(.47, .81, 1.0);
   vec3 base = tint * (.18 + .24 * light + selected * .32);
   vec3 edge = mix(ice, vec3(.84, .43, 1.0), smoothstep(.68, 1.0, rim) * .33);
@@ -110,7 +114,7 @@ function meshFromObj(source) {
   return new Float32Array(vertices);
 }
 
-function createRenderer(canvas, mesh) {
+function createRenderer(canvas, mesh, isolateHighlight) {
   const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, depth: true });
   if (!gl) throw new Error('WebGL unavailable.');
   const program = gl.createProgram();
@@ -136,6 +140,7 @@ function createRenderer(canvas, mesh) {
   const uniforms = Object.fromEntries(['rotation', 'scale', 'active', 'pixelRatio', 'picking']
     .map(name => [name, gl.getUniformLocation(program, name)]));
   gl.uniform3fv(gl.getUniformLocation(program, 'palette[0]'), palette.flat());
+  gl.uniform1i(gl.getUniformLocation(program, 'isolateHighlight'), Number(isolateHighlight));
   gl.disable(gl.DITHER);
   const pixel = new Uint8Array(4);
 
@@ -172,16 +177,16 @@ function createRenderer(canvas, mesh) {
   };
 }
 
-async function loadBrainRenderer(canvas) {
+async function loadBrainRenderer(canvas, isolateHighlight = false) {
   const response = await fetch(new URL('./brain.obj', import.meta.url));
   if (!response.ok) throw new Error('Brain model request failed.');
-  return createRenderer(canvas, meshFromObj(await response.text()));
+  return createRenderer(canvas, meshFromObj(await response.text()), isolateHighlight);
 }
 
 export async function mountBackgroundBrain(canvas) {
   let renderer;
   try {
-    renderer = await loadBrainRenderer(canvas);
+    renderer = await loadBrainRenderer(canvas, true);
   } catch {
     canvas.hidden = true;
     return;
@@ -191,21 +196,25 @@ export async function mountBackgroundBrain(canvas) {
   const rotation = { yaw: 1.15, tilt: -.27 };
   let frame;
   let previous;
+  function render() {
+    renderer.draw(rotation, Number(canvas.dataset.highlightSector ?? -1));
+  }
   function draw(time) {
     if (previous !== undefined) {
       rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
     }
     previous = time;
-    renderer.draw(rotation, -1);
+    render();
     frame = requestAnimationFrame(draw);
   }
   function updateMotion() {
     cancelAnimationFrame(frame);
     previous = undefined;
-    if (motion.matches) renderer.draw(rotation, -1);
+    if (motion.matches) render();
     else frame = requestAnimationFrame(draw);
   }
-  new ResizeObserver(() => renderer.draw(rotation, -1)).observe(canvas);
+  new ResizeObserver(render).observe(canvas);
+  new MutationObserver(render).observe(canvas, { attributeFilter: ['data-highlight-sector'] });
   motion.addEventListener('change', updateMotion);
   updateMotion();
 }

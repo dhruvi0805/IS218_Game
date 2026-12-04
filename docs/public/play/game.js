@@ -10,17 +10,21 @@ const questions = [
 ];
 
 const xpPerAnswer = 50;
+const parietalSector = 3;
 const questionTimeMs = 20_000;
 const explanationTimeMs = 2_500;
 const elements = Object.fromEntries(
-  ['step', 'challenge', 'intro', 'play', 'progress', 'sequence',
+  ['step', 'play', 'progress', 'sequence',
     'answer-form', 'answer', 'submit', 'feedback', 'training',
-    'question-timer', 'timer-seconds', 'answer-review', 'training-brain']
+    'question-timer', 'timer-seconds', 'answer-review', 'training-brain',
+    'training-results', 'results-title', 'results-brain',
+    'result-score', 'result-time', 'result-xp']
     .map(id => [id, document.getElementById(id)])
 );
 
 let questionIndex = 0;
 let score = 0;
+let elapsedMs = 0;
 let answered = false;
 let deadline;
 let timer;
@@ -72,12 +76,17 @@ function finishChallenge() {
   const reward = score * xpPerAnswer;
   const xp = Number(sessionStorage.getItem(xpKey)) || 0;
   sessionStorage.setItem(xpKey, String(xp + reward));
-  elements.play.hidden = true;
-  elements.step.textContent = 'Training complete';
-  elements.challenge.textContent = 'You scored ' + score + ' out of ' + questions.length;
-  elements.intro.textContent = '+' + reward + ' XP earned';
-  elements['answer-review'].hidden = false;
-  elements.challenge.focus();
+  const seconds = Math.ceil(elapsedMs / 1000);
+  const time = [Math.floor(seconds / 60), seconds % 60]
+    .map(part => String(part).padStart(2, '0')).join(':');
+  elements['result-score'].textContent = `${Math.round(score / questions.length * 100)}%`;
+  elements['result-time'].textContent = time;
+  elements['result-xp'].textContent = `+${reward} XP`;
+  elements['training-brain'].dataset.highlightSector = parietalSector;
+  elements['results-brain'].append(elements['training-brain']);
+  elements.training.hidden = true;
+  elements['training-results'].hidden = false;
+  elements['results-title'].focus();
 }
 
 function recordAnswer(timedOut) {
@@ -85,6 +94,7 @@ function recordAnswer(timedOut) {
   if (answered || questionIndex >= questions.length ||
       (!timedOut && !Number.isInteger(answer))) return;
   answered = true;
+  elapsedMs += Math.min(questionTimeMs, Math.max(0, questionTimeMs - (deadline - performance.now())));
   clearInterval(timer);
   elements['question-timer'].hidden = true;
   const question = questions[questionIndex];
@@ -113,7 +123,7 @@ elements['answer-form'].addEventListener('submit', event => {
 });
 
 function advanceQuestion() {
-  if (!answered || elements.play.hidden) return;
+  if (!answered || questionIndex >= questions.length) return;
   clearTimeout(explanationTimer);
   explanationTimer = undefined;
   questionIndex += 1;

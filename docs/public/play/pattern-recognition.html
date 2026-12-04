@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100e22">
 <title>NeuroNet V2 · Pattern Recognition</title>
-<link rel="stylesheet" href="./play.css?v=timer-header">
-<script type="module" src="./game.js?v=circular-timer"></script>
+<link rel="stylesheet" href="./play.css?v=training-results">
+<script type="module" src="./game.js?v=training-results"></script>
 </head>
 <body class="pattern-page">
 <main class="game-page">
@@ -37,7 +37,26 @@
     </form>
     <p class="feedback" id="feedback" role="status" tabindex="-1"></p>
   </div>
-  <ol id="answer-review" class="answer-review" aria-label="Answer review" hidden></ol>
+</section>
+<section id="training-results" class="card training-results" hidden aria-labelledby="results-title">
+  <h1 id="results-title" tabindex="-1">Results</h1>
+  <div class="results-summary">
+    <div id="results-brain" aria-hidden="true"></div>
+    <dl class="results-stats">
+      <div><dt>Score</dt><dd id="result-score"></dd></div>
+      <div><dt>Time</dt><dd id="result-time"></dd></div>
+      <div><dt>XP Earned</dt><dd id="result-xp"></dd></div>
+    </dl>
+  </div>
+  <p class="results-complete"><span aria-hidden="true">✓</span> You completed the Pattern Recognition challenge!</p>
+  <nav class="results-actions" aria-label="Results actions">
+    <a href="./pattern-recognition.html"><span aria-hidden="true">↻</span> Retry</a>
+    <a class="results-continue" href="./">Continue <span aria-hidden="true">›</span></a>
+  </nav>
+  <details class="results-review">
+    <summary>Review answers</summary>
+    <ol id="answer-review" class="answer-review"></ol>
+  </details>
 </section>
 </main>
 </body>
