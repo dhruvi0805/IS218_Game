@@ -125,7 +125,7 @@ body.pattern-page {
   gap: clamp(.6rem, 3vw, 2rem);
 }
 .training-header #intro { margin-bottom: 0; }
-.pattern-page #challenge { font-size: clamp(1.55rem, 4.2vw, 2.75rem); }
+.pattern-page #challenge, .minigame-card h1 { font-size: clamp(1.55rem, 4.2vw, 2.75rem); }
 .pattern-page #play { margin-top: clamp(1rem, 3vw, 1.75rem); }
 .pattern-page #sequence { margin: clamp(1rem, 3vw, 1.75rem) 0; }
 .pattern-page #answer { display: block; min-height: 46px; }
@@ -260,3 +260,12 @@ body.pattern-page {
   #results-brain #training-brain { height: 10rem; }
   .results-stats { padding-inline-start: 0; border-inline-start: 0; }
 }
+
+.minigame-card {
+  width: min(100%, 44rem);
+  margin-inline: auto;
+}
+
+.minigame-card [data-play] { margin-block: 1rem; }
+.minigame-card .feedback:empty { margin: 0; }
+.minigame-card button:disabled { opacity: .55; cursor: default; }
