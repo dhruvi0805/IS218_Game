@@ -176,15 +176,23 @@ export async function mountBrain(map) {
   const stage = map.querySelector('.brain-stage');
   const canvas = map.querySelector('canvas');
   const cards = [...map.querySelectorAll('.skill-sector')];
+  const labels = cards.map(card => card.querySelector('.sector-label'));
+  const skillLists = cards.map(card => card.querySelector('ul'));
   const toggle = map.querySelector('[data-rotation]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const rotation = { yaw: 1.15, tilt: -.27 };
   const dragThreshold = 5;
   const dragSensitivity = .008;
   const maxTilt = Math.PI / 3;
+  const hoverSampleInterval = 48;
   let press;
+  let canvasPointer;
+  let lastHoverSample = -Infinity;
+  let hoverSamplePending = false;
   let suppressClick = false;
   let hovered = -1;
+  let hoverTimeout;
+  let dismissed = -1;
   let focused = -1;
   let selected = -1;
   let paused = motion.matches;
@@ -192,10 +200,13 @@ export async function mountBrain(map) {
   let active = -1;
 
   function update() {
-    active = hovered >= 0 ? hovered : focused >= 0 ? focused : selected;
+    active = selected >= 0 ? selected : focused >= 0 ? focused : hovered;
     cards.forEach((card, index) => {
       card.classList.toggle('is-active', index === active);
-      card.querySelector('button').setAttribute('aria-pressed', String(index === selected));
+      labels[index].setAttribute('aria-pressed', String(index === selected));
+      const expanded = !renderer || index === active;
+      labels[index].setAttribute('aria-expanded', String(expanded));
+      skillLists[index].inert = !expanded;
     });
     renderer?.draw(rotation, active);
   }
@@ -206,24 +217,62 @@ export async function mountBrain(map) {
     toggle.setAttribute('aria-pressed', String(paused));
   }
 
+  function clearPreview() {
+    clearTimeout(hoverTimeout);
+    hoverTimeout = undefined;
+    hovered = -1;
+  }
+
+  function scheduleRetraction() {
+    if (hovered < 0 || hoverTimeout !== undefined) return;
+    hoverTimeout = setTimeout(() => {
+      clearPreview();
+      update();
+    }, 400);
+  }
+
+  function closeCard(index) {
+    dismissed = index;
+    selected = -1;
+    focused = -1;
+    clearPreview();
+    update();
+  }
+
   cards.forEach((card, index) => {
     card.addEventListener('pointerenter', event => {
-      if (event.pointerType !== 'touch') { hovered = index; update(); }
+      if (event.pointerType !== 'touch' && hovered === index) {
+        clearTimeout(hoverTimeout);
+        hoverTimeout = undefined;
+      }
     });
-    card.addEventListener('pointerleave', () => { hovered = -1; update(); });
-    card.addEventListener('focusin', () => { focused = index; update(); });
+    card.addEventListener('pointerleave', scheduleRetraction);
+    card.addEventListener('focusin', event => {
+      if (event.target.matches(':focus-visible')) {
+        focused = index;
+        update();
+      }
+    });
     card.addEventListener('focusout', event => {
-      if (!card.contains(event.relatedTarget)) { focused = -1; update(); }
+      if (focused === index && !card.contains(event.relatedTarget)) {
+        focused = -1;
+        update();
+      }
     });
-    card.querySelector('button').addEventListener('click', () => {
-      selected = selected === index ? -1 : index;
-      update();
+    labels[index].addEventListener('click', () => {
+      if (selected === index) {
+        closeCard(index);
+      } else {
+        clearPreview();
+        selected = index;
+        update();
+      }
     });
   });
   map.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      selected = -1;
-      update();
+    if (event.key === 'Escape' && active >= 0) {
+      if (skillLists[active].contains(document.activeElement)) labels[active].focus();
+      closeCard(active);
     }
   });
 
@@ -234,18 +283,42 @@ export async function mountBrain(map) {
   } catch (error) {
     console.warn('Brain Skills Map:', error);
     map.querySelector('#brain-instructions').textContent = 'Explore the regions and choose an available game.';
+    update();
     return;
   }
 
   function clearCanvasHover() {
-    hovered = -1;
+    clearPreview();
     canvas.classList.remove('is-over-sector');
+  }
+
+  function sampleCanvasHover(time) {
+    if (!canvasPointer || time - lastHoverSample < hoverSampleInterval) return;
+    lastHoverSample = time;
+    hoverSamplePending = false;
+    const hit = renderer.pick(canvasPointer, rotation);
+    canvas.classList.toggle('is-over-sector', hit >= 0);
+    if (hit !== dismissed) dismissed = -1;
+    if (hit >= 0 && hit !== dismissed && selected < 0) {
+      if (hovered === hit && hoverTimeout === undefined) {
+        renderer.draw(rotation, active);
+        return;
+      }
+      clearPreview();
+      hovered = hit;
+      update();
+    } else {
+      scheduleRetraction();
+      // The picking pass occupies the visible framebuffer until it is redrawn.
+      renderer.draw(rotation, active);
+    }
   }
 
   canvas.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || press) return;
     suppressClick = false;
     if (event.pointerType !== 'mouse') return;
+    canvasPointer = undefined;
     press = { id: event.pointerId, x: event.clientX, y: event.clientY, ...rotation };
     canvas.setPointerCapture(press.id);
   });
@@ -264,9 +337,9 @@ export async function mountBrain(map) {
       return;
     }
     if (event.pointerType === 'touch') return;
-    hovered = renderer.pick(event, rotation);
-    canvas.classList.toggle('is-over-sector', hovered >= 0);
-    update();
+    canvasPointer = { clientX: event.clientX, clientY: event.clientY };
+    hoverSamplePending = true;
+    sampleCanvasHover(performance.now());
   });
   function finishDrag(event) {
     if (!press || press.id !== event.pointerId) return;
@@ -285,13 +358,29 @@ export async function mountBrain(map) {
   canvas.addEventListener('pointerup', finishDrag);
   canvas.addEventListener('pointercancel', finishDrag);
   canvas.addEventListener('lostpointercapture', finishDrag);
-  canvas.addEventListener('pointerleave', () => { clearCanvasHover(); update(); });
+  canvas.addEventListener('pointerleave', () => {
+    canvasPointer = undefined;
+    dismissed = -1;
+    canvas.classList.remove('is-over-sector');
+    scheduleRetraction();
+  });
   canvas.addEventListener('click', event => {
-    if (suppressClick) return;
+    if (suppressClick || event.detail > 1) return;
     const hit = renderer.pick(event, rotation);
-    selected = selected === hit ? -1 : hit;
-    if (hit >= 0) cards[hit].scrollIntoView({ block: 'nearest' });
-    update();
+    if (selected === hit) {
+      closeCard(hit);
+    } else {
+      clearPreview();
+      focused = -1;
+      selected = hit;
+      update();
+      if (hit >= 0 && matchMedia('(max-width: 760px)').matches) {
+        cards[hit].scrollIntoView({ block: 'nearest' });
+      }
+    }
+  });
+  canvas.addEventListener('dblclick', () => {
+    if (!suppressClick && selected >= 0) closeCard(selected);
   });
   toggle.addEventListener('click', () => setPaused(!paused));
   motion.addEventListener('change', event => setPaused(event.matches));
@@ -309,8 +398,13 @@ export async function mountBrain(map) {
   sizeObserver.observe(canvas);
   let previous = 0;
   function animate(time) {
-    if (!paused && !press && active < 0 && previous) {
+    const rotating = !paused && !press && selected < 0 && previous > 0;
+    if (rotating) {
       rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
+    }
+    if (canvasPointer && time - lastHoverSample >= hoverSampleInterval && (rotating || hoverSamplePending)) {
+      sampleCanvasHover(time);
+    } else if (rotating) {
       renderer.draw(rotation, active);
     }
     previous = time;
