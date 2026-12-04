@@ -19,6 +19,7 @@ function showMap() {
   map.style.setProperty('--glow', Math.min(1, xp / 1000));
   welcome.hidden = true;
   map.hidden = false;
+  map.closest('.entry').classList.add('entry--map');
   map.querySelector('h2').focus();
   if (!mapShown) {
     mapShown = true;

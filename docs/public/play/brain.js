@@ -139,7 +139,7 @@ function createRenderer(canvas, mesh) {
   gl.disable(gl.DITHER);
   const pixel = new Uint8Array(4);
 
-  function draw(yaw, active, picking = false) {
+  function draw(rotation, active, picking = false) {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
@@ -150,7 +150,7 @@ function createRenderer(canvas, mesh) {
     const fit = Math.min(width, height) * .92;
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform2f(uniforms.rotation, yaw, -.27);
+    gl.uniform2f(uniforms.rotation, rotation.yaw, rotation.tilt);
     gl.uniform2f(uniforms.scale, fit / width, fit / height);
     gl.uniform1f(uniforms.active, active);
     gl.uniform1f(uniforms.pixelRatio, ratio);
@@ -160,8 +160,8 @@ function createRenderer(canvas, mesh) {
 
   return {
     draw,
-    pick(event, yaw) {
-      draw(yaw, -1, true);
+    pick(event, rotation) {
+      draw(rotation, -1, true);
       const rect = canvas.getBoundingClientRect();
       const x = Math.floor((event.clientX - rect.left) * canvas.width / rect.width);
       const y = canvas.height - 1 - Math.floor((event.clientY - rect.top) * canvas.height / rect.height);
@@ -178,7 +178,12 @@ export async function mountBrain(map) {
   const cards = [...map.querySelectorAll('.skill-sector')];
   const toggle = map.querySelector('[data-rotation]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let yaw = 1.15;
+  const rotation = { yaw: 1.15, tilt: -.27 };
+  const dragThreshold = 5;
+  const dragSensitivity = .008;
+  const maxTilt = Math.PI / 3;
+  let press;
+  let suppressClick = false;
   let hovered = -1;
   let focused = -1;
   let selected = -1;
@@ -192,7 +197,7 @@ export async function mountBrain(map) {
       card.classList.toggle('is-active', index === active);
       card.querySelector('button').setAttribute('aria-pressed', String(index === selected));
     });
-    renderer?.draw(yaw, active);
+    renderer?.draw(rotation, active);
   }
 
   function setPaused(value) {
@@ -232,15 +237,58 @@ export async function mountBrain(map) {
     return;
   }
 
+  function clearCanvasHover() {
+    hovered = -1;
+    canvas.classList.remove('is-over-sector');
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || press) return;
+    suppressClick = false;
+    if (event.pointerType !== 'mouse') return;
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, ...rotation };
+    canvas.setPointerCapture(press.id);
+  });
   canvas.addEventListener('pointermove', event => {
+    if (press) {
+      if (press.id !== event.pointerId) return;
+      const dx = event.clientX - press.x;
+      const dy = event.clientY - press.y;
+      if (!suppressClick && Math.hypot(dx, dy) < dragThreshold) return;
+      suppressClick = true;
+      clearCanvasHover();
+      canvas.classList.add('is-dragging');
+      rotation.yaw = (press.yaw + dx * dragSensitivity) % (2 * Math.PI);
+      rotation.tilt = Math.max(-maxTilt, Math.min(maxTilt, press.tilt + dy * dragSensitivity));
+      update();
+      return;
+    }
     if (event.pointerType === 'touch') return;
-    hovered = renderer.pick(event, yaw);
-    canvas.style.cursor = hovered >= 0 ? 'pointer' : '';
+    hovered = renderer.pick(event, rotation);
+    canvas.classList.toggle('is-over-sector', hovered >= 0);
     update();
   });
-  canvas.addEventListener('pointerleave', () => { hovered = -1; update(); });
+  function finishDrag(event) {
+    if (!press || press.id !== event.pointerId) return;
+    suppressClick ||= event.type !== 'pointerup';
+    press = undefined;
+    canvas.classList.remove('is-dragging');
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    const bounds = canvas.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+      suppressClick = true;
+      clearCanvasHover();
+      update();
+    }
+  }
+  canvas.addEventListener('pointerup', finishDrag);
+  canvas.addEventListener('pointercancel', finishDrag);
+  canvas.addEventListener('lostpointercapture', finishDrag);
+  canvas.addEventListener('pointerleave', () => { clearCanvasHover(); update(); });
   canvas.addEventListener('click', event => {
-    const hit = renderer.pick(event, yaw);
+    if (suppressClick) return;
+    const hit = renderer.pick(event, rotation);
     selected = selected === hit ? -1 : hit;
     if (hit >= 0) cards[hit].scrollIntoView({ block: 'nearest' });
     update();
@@ -249,7 +297,7 @@ export async function mountBrain(map) {
   motion.addEventListener('change', event => setPaused(event.matches));
   for (const button of stage.querySelectorAll('[data-turn]')) {
     button.addEventListener('click', () => {
-      yaw += Number(button.dataset.turn) * Math.PI / 6;
+      rotation.yaw += Number(button.dataset.turn) * Math.PI / 6;
       update();
     });
   }
@@ -257,13 +305,13 @@ export async function mountBrain(map) {
   stage.hidden = false;
   setPaused(paused);
   update();
-  const sizeObserver = new ResizeObserver(() => renderer.draw(yaw, active));
+  const sizeObserver = new ResizeObserver(() => renderer.draw(rotation, active));
   sizeObserver.observe(canvas);
   let previous = 0;
   function animate(time) {
-    if (!paused && active < 0 && previous) {
-      yaw = (yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
-      renderer.draw(yaw, active);
+    if (!paused && !press && active < 0 && previous) {
+      rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
+      renderer.draw(rotation, active);
     }
     previous = time;
     requestAnimationFrame(animate);
