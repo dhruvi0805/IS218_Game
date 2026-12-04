@@ -46,8 +46,8 @@ unless the existing game flow requires it.
 
 ## 1.2 Visual direction
 
--   Follow the existing NeuroNet visual language: dark navy/purple
-    backgrounds, glowing accents, holographic details, rounded panels,
+-   Follow the existing NeuroNet visual language: dark navy blue
+    backgrounds and panels, cool blue controls and focus states, holographic details, rounded corners,
     and clear high-contrast text.
 -   Keep instructions concise and visible during gameplay.
 -   Make the active target, selected item, correct answer, and incorrect

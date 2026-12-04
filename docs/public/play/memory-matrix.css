@@ -1,0 +1,34 @@
+.matrix-prompt { font-weight: 700; }
+.matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--matrix-size), minmax(0, 1fr));
+  gap: .5rem;
+  max-width: 24rem;
+}
+.matrix-grid button {
+  display: grid;
+  place-content: center;
+  gap: .15rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: .25rem;
+  border: 2px solid #52789a;
+  background: #10243e;
+  color: var(--text);
+}
+.matrix-grid button:not(:disabled):hover { background: #214561; }
+.matrix-grid button:disabled { opacity: 1; }
+.matrix-grid button[data-state="target"],
+.matrix-grid button:not(:disabled)[aria-pressed="true"] {
+  border-color: #d6f1ff;
+  background: var(--accent);
+  color: #0c2035;
+  box-shadow: inset 0 0 0 2px #52789a;
+}
+.matrix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin-top: 1rem;
+}

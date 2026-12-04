@@ -1,3 +1,4 @@
+import { mountBackgroundBrain } from './brain.js';
 import { displayNameKey, xpKey } from './session.js';
 
 const shellMarkup = `
@@ -5,20 +6,33 @@ const shellMarkup = `
   <section class="card minigame-card" aria-labelledby="minigame-title" hidden>
     <h1 id="minigame-title" tabindex="-1"></h1>
     <p data-intro></p>
-    <button type="button" data-start>Start training</button>
+    <button type="button" data-start>Start</button>
     <div data-play hidden></div>
     <p class="feedback" role="status" data-feedback></p>
     <button type="button" data-next hidden>Next round</button>
   </section>
-  <section class="card training-results" aria-labelledby="minigame-result-title" hidden>
-    <h1 id="minigame-result-title" tabindex="-1">Training Complete</h1>
-    <p data-result-name></p>
-    <dl class="results-stats" data-stats></dl>
-    <p class="results-complete" data-message></p>
+  <section class="card training-results" aria-labelledby="results-title" hidden>
+    <h1 id="results-title" tabindex="-1">Results</h1>
+    <div class="results-summary">
+      <div id="results-brain" aria-hidden="true"><canvas id="training-brain"></canvas></div>
+      <dl class="results-stats">
+        <div><dt>Score</dt><dd data-score></dd></div>
+        <div><dt>Time</dt><dd data-time></dd></div>
+        <div><dt>XP Earned</dt><dd id="result-xp"></dd></div>
+      </dl>
+    </div>
+    <div class="results-complete">
+      <span aria-hidden="true">✓</span>
+      <div data-message></div>
+    </div>
     <div class="results-actions">
-      <button type="button" data-retry>Retry</button>
+      <button type="button" data-retry><span aria-hidden="true">↻</span> Retry</button>
       <a class="results-continue" href="./">Continue <span aria-hidden="true">›</span></a>
     </div>
+    <details class="results-review">
+      <summary>View details</summary>
+      <dl data-stats></dl>
+    </details>
   </section>
 `;
 
@@ -42,20 +56,30 @@ export function mountMinigame(root, game) {
   const stats = root.querySelector('[data-stats]');
   const resultKey = `neuronet-result:${game.minigameId}`;
   let activeRun;
+  let resultBrain;
 
   function showResults(result) {
     training.hidden = true;
     results.hidden = false;
-    root.querySelector('[data-result-name]').textContent = game.name;
+    const canvas = root.querySelector('#training-brain');
+    canvas.dataset.highlightSector = game.brainSector;
+    canvas.hidden = false;
+    resultBrain = new AbortController();
+    mountBackgroundBrain(canvas, resultBrain.signal);
+
+    const minutes = Math.floor(result.durationSeconds / 60);
+    const seconds = result.durationSeconds % 60;
+    const time = [minutes, seconds].map(value => String(value).padStart(2, '0')).join(':');
+    root.querySelector('[data-score]').textContent = `${result.score} / ${result.maxScore}`;
+    root.querySelector('[data-time]').textContent = time;
+    root.querySelector('#result-xp').textContent = `+${result.xpEarned} XP`;
+
     const rows = [
-      ['Score', `${result.score} / ${result.maxScore}`],
       ['Accuracy', `${Math.round(result.accuracy * 100)}%`],
       ['Correct', result.correctCount],
       ['Incorrect', result.incorrectCount],
-      ['XP earned', `+${result.xpEarned} XP`],
+      ...Object.entries(result.statistics),
     ];
-    if (game.showDuration !== false) rows.push(['Time', `${result.durationSeconds} s`]);
-    rows.push(...Object.entries(result.statistics));
     stats.replaceChildren(...rows.map(([label, value]) => {
       const row = document.createElement('div');
       const term = document.createElement('dt');
@@ -65,12 +89,17 @@ export function mountMinigame(root, game) {
       row.append(term, detail);
       return row;
     }));
-    root.querySelector('[data-message]').textContent = result.message;
+    const encouragement = result.accuracy === 1
+      ? game.perfectMessage ?? 'Perfect run. Nicely done!'
+      : game.completionMessage ?? 'Great job seeing it through!';
+    root.querySelector('[data-message]').textContent = `You completed ${game.name}! ${encouragement}`;
+    root.querySelector('details').open = false;
     resultTitle.focus();
   }
 
   function begin() {
     if (activeRun && !activeRun.signal.aborted) return;
+    resultBrain?.abort();
     sessionStorage.removeItem(resultKey);
     const run = new AbortController();
     activeRun = run;
@@ -122,7 +151,6 @@ export function mountMinigame(root, game) {
           xpEarned: game.completionXp + Math.round(game.performanceXp * performanceRatio),
           completed: true,
           statistics,
-          message: accuracy === 1 ? 'Every answer was correct.' : 'Run complete. Retry to practice again.',
         };
         run.abort();
         sessionStorage.setItem(resultKey, JSON.stringify(result));
@@ -145,7 +173,10 @@ export function mountMinigame(root, game) {
     play.inert = false;
     begin();
   });
-  addEventListener('pagehide', () => activeRun?.abort());
+  addEventListener('pagehide', () => {
+    activeRun?.abort();
+    resultBrain?.abort();
+  });
   addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
   });

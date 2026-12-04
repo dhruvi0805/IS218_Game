@@ -8,7 +8,7 @@
 - CSS
 - JavaScript
 
-The frontend will handle the brain visualization, navigation, mini-game interfaces, feedback, and dashboard display.
+The frontend will handle the brain visualization, navigation, mini-game interfaces, feedback, and dashboard display. All minigames share the navy-blue palette in `docs/public/play/play.css` for intro, play, and result screens.
 
 ## Backend
 

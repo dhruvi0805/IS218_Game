@@ -183,14 +183,15 @@ async function loadBrainRenderer(canvas, isolateHighlight = false) {
   return createRenderer(canvas, meshFromObj(await response.text()), isolateHighlight);
 }
 
-export async function mountBackgroundBrain(canvas) {
+export async function mountBackgroundBrain(canvas, signal) {
   let renderer;
   try {
     renderer = await loadBrainRenderer(canvas, true);
   } catch {
-    canvas.hidden = true;
+    if (!signal?.aborted) canvas.hidden = true;
     return;
   }
+  if (signal?.aborted) return;
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const rotation = { yaw: 1.15, tilt: -.27 };
@@ -213,9 +214,17 @@ export async function mountBackgroundBrain(canvas) {
     if (motion.matches) render();
     else frame = requestAnimationFrame(draw);
   }
-  new ResizeObserver(render).observe(canvas);
-  new MutationObserver(render).observe(canvas, { attributeFilter: ['data-highlight-sector'] });
+  const resizeObserver = new ResizeObserver(render);
+  resizeObserver.observe(canvas);
+  const highlightObserver = new MutationObserver(render);
+  highlightObserver.observe(canvas, { attributeFilter: ['data-highlight-sector'] });
   motion.addEventListener('change', updateMotion);
+  signal?.addEventListener('abort', () => {
+    cancelAnimationFrame(frame);
+    resizeObserver.disconnect();
+    highlightObserver.disconnect();
+    motion.removeEventListener('change', updateMotion);
+  }, { once: true });
   updateMotion();
 }
 

@@ -1,6 +1,6 @@
 # Sprint — Pattern Recognition game screen
 
-Carry the Brain Skills Map's visual style into Pattern Recognition and give each question a clear time limit.
+Use the shared navy-blue minigame palette for Pattern Recognition and give each question a clear time limit.
 
 ## Game screen
 

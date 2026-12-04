@@ -9,6 +9,7 @@ if (!sessionStorage.getItem(displayNameKey)) {
 mountMinigame(document.querySelector('#preview'), {
   minigameId: 'sprint-01-preview',
   skillId: 'pattern-recognition',
+  brainSector: 3,
   name: 'Minigame Flow Preview',
   instructions: 'Choose the next number in each of two sequences to try the shared training flow.',
   returnUrl,
