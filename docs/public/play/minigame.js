@@ -1,3 +1,4 @@
+import { showBenchmark } from './results-benchmark.js';
 import { mountBackgroundBrain } from './brain.js';
 import { displayNameKey, xpKey } from './session.js';
 
@@ -29,12 +30,24 @@ const shellMarkup = `
       <button type="button" data-retry><span aria-hidden="true">↻</span> Retry</button>
       <a class="results-continue" href="./">Continue <span aria-hidden="true">›</span></a>
     </div>
+    <dl class="results-stats results-reaction" data-result-recap hidden></dl>
+    <section class="results-benchmark" data-benchmark></section>
     <details class="results-review">
       <summary>View details</summary>
       <dl data-stats></dl>
     </details>
   </section>
 `;
+
+function createStatRow([label, value]) {
+  const row = document.createElement('div');
+  const term = document.createElement('dt');
+  const detail = document.createElement('dd');
+  term.textContent = label;
+  detail.textContent = value;
+  row.append(term, detail);
+  return row;
+}
 
 export function mountMinigame(root, game) {
   const returnUrl = game.returnUrl ?? './';
@@ -45,7 +58,7 @@ export function mountMinigame(root, game) {
 
   root.innerHTML = shellMarkup;
   root.querySelectorAll('a').forEach(link => { link.href = returnUrl; });
-  const [training, results] = root.querySelectorAll('section');
+  const [training, results] = root.querySelectorAll(':scope > section');
   const title = training.querySelector('h1');
   const intro = root.querySelector('[data-intro]');
   const start = root.querySelector('[data-start]');
@@ -74,21 +87,24 @@ export function mountMinigame(root, game) {
     root.querySelector('[data-time]').textContent = time;
     root.querySelector('#result-xp').textContent = `+${result.xpEarned} XP`;
 
+    const recap = root.querySelector('[data-result-recap]');
+    const reactionRows = typeof result.recap === 'string'
+      ? { 'Reaction time': /^Reaction time: ([^.]+)\./.exec(result.recap)?.[1] ?? 'Unavailable', ...result.statistics }
+      : result.recap;
+    recap.replaceChildren(...Object.entries(reactionRows ?? {}).map(createStatRow));
+    recap.hidden = !reactionRows;
+    const benchmark = game.benchmark;
+    showBenchmark(root.querySelector('[data-benchmark]'),
+      benchmark ? { ...benchmark.metric, value: result.benchmarkValue } : { label: 'Score', value: result.score },
+      benchmark?.reference);
+
     const rows = [
       ['Accuracy', `${Math.round(result.accuracy * 100)}%`],
       ['Correct', result.correctCount],
       ['Incorrect', result.incorrectCount],
-      ...Object.entries(result.statistics),
+      ...Object.entries(result.statistics).filter(([label]) => !Object.hasOwn(reactionRows ?? {}, label)),
     ];
-    stats.replaceChildren(...rows.map(([label, value]) => {
-      const row = document.createElement('div');
-      const term = document.createElement('dt');
-      const detail = document.createElement('dd');
-      term.textContent = label;
-      detail.textContent = value;
-      row.append(term, detail);
-      return row;
-    }));
+    stats.replaceChildren(...rows.map(createStatRow));
     const encouragement = result.accuracy === 1
       ? game.perfectMessage ?? 'Perfect run. Nicely done!'
       : game.completionMessage ?? 'Great job seeing it through!';
@@ -140,7 +156,7 @@ export function mountMinigame(root, game) {
         next.hidden = false;
         next.focus();
       },
-      finish({ score, maxScore, accuracy, correctCount, incorrectCount, statistics = {} }) {
+      finish({ score, maxScore, accuracy, correctCount, incorrectCount, statistics = {}, recap, benchmarkValue }) {
         if (run.signal.aborted) return;
         const performanceRatio = maxScore > 0 ? Math.min(1, Math.max(0, score / maxScore)) : 0;
         const result = {
@@ -151,6 +167,8 @@ export function mountMinigame(root, game) {
           xpEarned: game.completionXp + Math.round(game.performanceXp * performanceRatio),
           completed: true,
           statistics,
+          recap,
+          benchmarkValue,
         };
         run.abort();
         sessionStorage.setItem(resultKey, JSON.stringify(result));

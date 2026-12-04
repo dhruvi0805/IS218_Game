@@ -1,3 +1,4 @@
+import { showBenchmark } from './results-benchmark.js';
 import { displayNameKey, xpKey } from './session.js';
 import { mountBackgroundBrain } from './brain.js';
 
@@ -81,6 +82,7 @@ function finishChallenge() {
     .map(part => String(part).padStart(2, '0')).join(':');
   elements['result-score'].textContent = `${Math.round(score / questions.length * 100)}%`;
   elements['result-time'].textContent = time;
+  showBenchmark(document.querySelector('[data-benchmark]'), { label: 'Score', value: score });
   elements['result-xp'].textContent = `+${reward} XP`;
   elements['training-brain'].dataset.highlightSector = parietalSector;
   elements['results-brain'].append(elements['training-brain']);

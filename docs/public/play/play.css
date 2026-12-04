@@ -269,3 +269,21 @@ body.pattern-page {
 .minigame-card [data-play] { margin-block: 1rem; }
 .minigame-card .feedback:empty { margin: 0; }
 .minigame-card button:disabled { opacity: .55; cursor: default; }
+
+.results-reaction, .results-benchmark {
+  margin: 1.15rem 0;
+  padding: .85rem 1rem;
+  border: 1px solid #416780;
+  border-radius: 14px;
+}
+.results-benchmark h2 { margin: 0 0 .4rem; font-size: 1.15rem; }
+.results-reaction, .results-benchmark p { color: #d9ebff; }
+.results-benchmark p:last-child { margin-bottom: 0; }
+.results-benchmark svg { display: block; width: 100%; max-width: 28rem; }
+.benchmark-axis { stroke: #52789a; }
+.benchmark-curve { fill: none; stroke: #a0d4fb; stroke-width: 2; }
+.benchmark-marker { fill: #9afaad; stroke: #091628; stroke-width: 2; }
+
+.results-reaction { gap: 0; }
+.results-reaction div { flex-wrap: nowrap; }
+.results-reaction dd { text-align: right; }

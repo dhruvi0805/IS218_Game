@@ -1,4 +1,4 @@
-import { mountMinigame } from '../docs/public/play/minigame.js';
+import { mountMinigame } from '../docs/public/play/minigame.js?v=benchmark-rows';
 import { displayNameKey } from '../docs/public/play/session.js';
 
 const returnUrl = '../docs/public/play/';

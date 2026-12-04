@@ -2,6 +2,8 @@
 
 Build five attempts with randomized 1.5–3.5 s waits. Label the ready and GO states clearly. Use the browser's monotonic clock to measure valid clicks from GO. Score faster valid clicks higher and give false starts zero by default. Keep a configurable response deadline so an unanswered attempt can advance. Show stage 1 of 3, average and best valid time, and false starts.
 
+Link **Reaction Speed** on the Cerebellum card to the playable Stage 1 preview. Use the shared results page with zero XP until the full three-stage run is connected.
+
 ## Acceptance checks
 
 - [ ] A pre-GO click registers once as a false start. A valid click records one time. A timeout advances once.

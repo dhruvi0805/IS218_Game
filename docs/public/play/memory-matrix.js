@@ -1,4 +1,4 @@
-import { mountMinigame } from './minigame.js';
+import { mountMinigame } from './minigame.js?v=benchmark-rows';
 
 const levels = [
   { size: 3, patternCount: 1, flashMs: 3000 },
