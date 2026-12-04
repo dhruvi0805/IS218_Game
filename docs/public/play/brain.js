@@ -172,6 +172,44 @@ function createRenderer(canvas, mesh) {
   };
 }
 
+async function loadBrainRenderer(canvas) {
+  const response = await fetch(new URL('./brain.obj', import.meta.url));
+  if (!response.ok) throw new Error('Brain model request failed.');
+  return createRenderer(canvas, meshFromObj(await response.text()));
+}
+
+export async function mountBackgroundBrain(canvas) {
+  let renderer;
+  try {
+    renderer = await loadBrainRenderer(canvas);
+  } catch {
+    canvas.hidden = true;
+    return;
+  }
+
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const rotation = { yaw: 1.15, tilt: -.27 };
+  let frame;
+  let previous;
+  function draw(time) {
+    if (previous !== undefined) {
+      rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
+    }
+    previous = time;
+    renderer.draw(rotation, -1);
+    frame = requestAnimationFrame(draw);
+  }
+  function updateMotion() {
+    cancelAnimationFrame(frame);
+    previous = undefined;
+    if (motion.matches) renderer.draw(rotation, -1);
+    else frame = requestAnimationFrame(draw);
+  }
+  new ResizeObserver(() => renderer.draw(rotation, -1)).observe(canvas);
+  motion.addEventListener('change', updateMotion);
+  updateMotion();
+}
+
 export async function mountBrain(map) {
   const stage = map.querySelector('.brain-stage');
   const canvas = map.querySelector('canvas');
@@ -277,9 +315,7 @@ export async function mountBrain(map) {
   });
 
   try {
-    const response = await fetch(new URL('./brain.obj', import.meta.url));
-    if (!response.ok) throw new Error('Brain model request failed.');
-    renderer = createRenderer(canvas, meshFromObj(await response.text()));
+    renderer = await loadBrainRenderer(canvas);
   } catch (error) {
     console.warn('Brain Skills Map:', error);
     map.querySelector('#brain-instructions').textContent = 'Explore the regions and choose an available game.';

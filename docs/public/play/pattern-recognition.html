@@ -5,16 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100e22">
 <title>NeuroNet V2 · Pattern Recognition</title>
-<link rel="stylesheet" href="./play.css?v=selection-layout">
-<script type="module" src="./game.js?v=player-flow"></script>
+<link rel="stylesheet" href="./play.css?v=timer-header">
+<script type="module" src="./game.js?v=circular-timer"></script>
 </head>
-<body>
+<body class="pattern-page">
 <main class="game-page">
+<canvas id="training-brain" aria-hidden="true"></canvas>
+<a class="brain-back" id="return" href="./" aria-label="Return to brain" title="Return to brain">←</a>
 <section id="training" class="card" hidden aria-labelledby="challenge">
-  <div class="game-navigation"><a id="return" href="./">Return to brain</a></div>
-  <p class="eyebrow" id="step">5 questions</p>
-  <h1 id="challenge" tabindex="-1">Pattern Recognition</h1>
-  <p id="intro">Enter the next number in the sequence.</p>
+  <header class="training-header">
+    <div>
+      <p class="eyebrow" id="step">5 questions</p>
+      <h1 id="challenge" tabindex="-1">Pattern Recognition</h1>
+      <p id="intro">Enter the next number in the sequence.</p>
+    </div>
+    <div id="question-timer" role="timer" aria-label="Time remaining">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="timer-track" cx="32" cy="32" r="28"/>
+        <circle class="timer-ring" cx="32" cy="32" r="28" pathLength="100" transform="rotate(-90 32 32)"/>
+      </svg>
+      <span id="timer-seconds"></span>
+    </div>
+  </header>
   <div id="play">
     <progress id="progress" max="5" value="0" aria-label="Questions answered"></progress>
     <p class="sequence" id="sequence"></p>
@@ -24,8 +36,8 @@
       <button id="submit" type="submit">Check answer</button>
     </form>
     <p class="feedback" id="feedback" role="status" tabindex="-1"></p>
-    <button id="advance" type="button" hidden>Next question</button>
   </div>
+  <ol id="answer-review" class="answer-review" aria-label="Answer review" hidden></ol>
 </section>
 </main>
 </body>
