@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#100e22">
+<meta name="theme-color" content="#070e1c">
 <title>NeuroNet V2 · Brain Training</title>
-<link rel="stylesheet" href="./play.css">
+<link rel="stylesheet" href="./play.css?v=navy-sign-in">
 <link rel="stylesheet" href="./brain.css">
 <script type="module" src="./map.js"></script>
 </head>
-<body>
+<body class="sign-in-page">
 <main class="entry">
-  <section id="welcome" class="card" aria-labelledby="welcome-title">
+  <section id="welcome" aria-labelledby="welcome-title">
     <h1 id="welcome-title">NeuroNet</h1>
-    <h2 id="entry-title">Sign in</h2>
-    <form id="player-form" aria-labelledby="entry-title" novalidate>
+    <form id="player-form" class="card" aria-label="Sign in" novalidate>
       <label for="username">Username</label>
       <input id="username" type="text" autocomplete="username" maxlength="40" required>
       <label for="password">Password</label>
@@ -32,11 +31,6 @@
     </header>
     <div class="brain-stage" hidden>
       <canvas class="brain-model" aria-hidden="true"></canvas>
-      <div class="rotation-controls" aria-label="Brain rotation">
-        <button type="button" data-turn="-1" aria-label="Rotate brain left">←</button>
-        <button type="button" data-rotation aria-pressed="false">Pause rotation</button>
-        <button type="button" data-turn="1" aria-label="Rotate brain right">→</button>
-      </div>
     </div>
     <div class="skill-sectors">
       <section class="skill-sector" data-sector="0" style="--sector:#ff68b3">

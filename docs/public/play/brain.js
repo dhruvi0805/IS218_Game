@@ -225,7 +225,6 @@ export async function mountBrain(map) {
   const cards = [...map.querySelectorAll('.skill-sector')];
   const labels = cards.map(card => card.querySelector('.sector-label'));
   const skillLists = cards.map(card => card.querySelector('ul'));
-  const toggle = map.querySelector('[data-rotation]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const rotation = { yaw: 1.15, tilt: -.27 };
   const dragThreshold = 5;
@@ -242,7 +241,6 @@ export async function mountBrain(map) {
   let dismissed = -1;
   let focused = -1;
   let selected = -1;
-  let paused = motion.matches;
   let renderer;
   let active = -1;
 
@@ -256,12 +254,6 @@ export async function mountBrain(map) {
       skillLists[index].inert = !expanded;
     });
     renderer?.draw(rotation, active);
-  }
-
-  function setPaused(value) {
-    paused = value;
-    toggle.textContent = paused ? 'Start rotation' : 'Pause rotation';
-    toggle.setAttribute('aria-pressed', String(paused));
   }
 
   function clearPreview() {
@@ -427,23 +419,13 @@ export async function mountBrain(map) {
   canvas.addEventListener('dblclick', () => {
     if (!suppressClick && selected >= 0) closeCard(selected);
   });
-  toggle.addEventListener('click', () => setPaused(!paused));
-  motion.addEventListener('change', event => setPaused(event.matches));
-  for (const button of stage.querySelectorAll('[data-turn]')) {
-    button.addEventListener('click', () => {
-      rotation.yaw += Number(button.dataset.turn) * Math.PI / 6;
-      update();
-    });
-  }
-
   stage.hidden = false;
-  setPaused(paused);
   update();
   const sizeObserver = new ResizeObserver(() => renderer.draw(rotation, active));
   sizeObserver.observe(canvas);
   let previous = 0;
   function animate(time) {
-    const rotating = !paused && !press && selected < 0 && previous > 0;
+    const rotating = !motion.matches && !press && selected < 0 && previous > 0;
     if (rotating) {
       rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
     }

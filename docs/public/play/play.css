@@ -31,14 +31,40 @@ button:hover{background:#e1d1ff}
 
 .entry,.game-page{min-height:100vh;display:grid;align-content:center;justify-items:center;padding-block:1.5rem}
 #welcome,#training{width:min(100%,44rem);margin-inline:auto}
-#welcome h2{margin:1.15rem 0 0}
-#welcome input{display:block;width:min(100%,22rem)}
+body.sign-in-page { background: #000; }
+.sign-in-page::before {
+  background: radial-gradient(ellipse at 50% 48%, #15395c, transparent 62%), #070e1c;
+  animation: sign-in-fade .85s ease-out both;
+}
+#welcome { text-align: center; animation: sign-in-fade .85s ease-out both; }
+@keyframes sign-in-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sign-in-page::before, #welcome { animation: none; opacity: 1; }
+}
+#welcome-title { margin: 0 0 1.35rem; color: #eff7ff; }
+#player-form {
+  margin: 0;
+  border-color: #416780;
+  background: linear-gradient(155deg, #16314c, #0b1729 80%);
+  box-shadow: 0 18px 48px #0006;
+}
+#welcome input {
+  display: block;
+  width: min(100%, 22rem);
+  margin-inline: auto;
+  text-align: center;
+  background: #091625;
+  border-color: #52789a;
+}
 #username{margin-bottom:.85rem}
 #password-hint{display:block;color:var(--muted);margin:.35rem 0 .8rem}
 #entry-error{color:#ffc0ce;margin-bottom:.8rem}
 #entry-error:empty{margin:0}
-#entry-switch{background:transparent;color:var(--accent);border:1px solid var(--line)}
-#entry-switch:hover{background:var(--line);color:var(--text)}
+#entry-submit { background: #a0d4fb; color: #0c2035; }
+#entry-submit:hover { background: #c0e6ff; }
+#entry-switch{background:transparent;color:#d0eaff;border:1px solid #648aad}
+#entry-switch:hover{background:#264766;color:#fff}
+#player-form :focus-visible { outline-color: #bde5ff; }
 #player-form button{margin:0 .35rem .35rem 0}
 .brain-map:not([hidden]){display:grid;width:min(100%,56rem);margin:0}
 .region{display:grid;place-content:center;text-align:center}

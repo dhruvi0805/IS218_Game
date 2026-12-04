@@ -33,13 +33,6 @@
 }
 .brain-model.is-over-sector { cursor: pointer; }
 .brain-model.is-dragging { cursor: grabbing; }
-.rotation-controls { display: flex; justify-content: center; gap: .5rem; }
-.rotation-controls button {
-  background: #112338;
-  border: 1px solid #416780;
-  color: #d6f1ff;
-  font-size: .85rem;
-}
 .skill-sectors { display: grid; gap: .55rem; }
 .brain-stage[hidden] + .skill-sectors { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .skill-sector {
@@ -130,7 +123,6 @@ a.game-tile:hover { background: color-mix(in srgb, var(--sector) 46%, #091724); 
 @media (max-width: 760px) {
   .brain-map.holographic-map { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   .brain-model { height: min(80vw, 390px); }
-  .rotation-controls { flex-wrap: wrap; }
   .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) ul { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

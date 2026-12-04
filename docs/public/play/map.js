@@ -6,7 +6,6 @@ const welcome = document.getElementById('welcome');
 const form = document.getElementById('player-form');
 const username = document.getElementById('username');
 const password = document.getElementById('password');
-const title = document.getElementById('entry-title');
 const submit = document.getElementById('entry-submit');
 const modeSwitch = document.getElementById('entry-switch');
 const error = document.getElementById('entry-error');
@@ -18,6 +17,7 @@ function showMap() {
   const xp = Number(sessionStorage.getItem(xpKey)) || 0;
   map.style.setProperty('--glow', Math.min(1, xp / 1000));
   welcome.hidden = true;
+  document.body.classList.remove('sign-in-page');
   map.hidden = false;
   map.closest('.entry').classList.add('entry--map');
   map.querySelector('h2').focus();
@@ -46,7 +46,7 @@ form.addEventListener('submit', event => {
 
 modeSwitch.addEventListener('click', () => {
   creatingAccount = !creatingAccount;
-  title.textContent = creatingAccount ? 'Create an account' : 'Sign in';
+  form.setAttribute('aria-label', creatingAccount ? 'Create an account' : 'Sign in');
   submit.textContent = creatingAccount ? 'Create demo account' : 'Sign in';
   modeSwitch.textContent = creatingAccount ? 'Back to sign in' : 'Create an account';
   password.autocomplete = creatingAccount ? 'new-password' : 'current-password';
