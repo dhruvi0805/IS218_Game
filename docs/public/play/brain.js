@@ -1,3 +1,6 @@
+import { mountBrainTutorial } from './brain-tutorial.js';
+
+const limbicSector = 1;
 const palette = [
   [1, .30, .64], [.68, .39, 1], [1, .70, .24],
   [.20, .62, 1], [.50, .95, .28], [.20, .91, .94],
@@ -165,6 +168,35 @@ function createRenderer(canvas, mesh, isolateHighlight) {
 
   return {
     draw,
+    sectorPoint(index, rotation) {
+      draw(rotation, -1, true);
+      const rect = canvas.getBoundingClientRect();
+      const size = Math.floor(Math.min(canvas.width, canvas.height) / 2);
+      if (!size) return;
+      const left = Math.floor((canvas.width - size) / 2);
+      const bottom = Math.floor((canvas.height - size) / 2);
+      const pixels = new Uint8Array(size * size * 4);
+      gl.readPixels(left, bottom, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let closest;
+      let distance = Infinity;
+      const stride = Math.max(1, Math.floor(size / 48));
+      for (let y = stride; y < size - stride; y += stride) {
+        for (let x = stride; x < size - stride; x += stride) {
+          const offset = (y * size + x) * 4;
+          const neighbors = [offset, offset - 4 * stride, offset + 4 * stride,
+            offset - 4 * size * stride, offset + 4 * size * stride];
+          if (!neighbors.every(pixel => pixels[pixel] === index + 1)) continue;
+          const candidate = (x - size / 2) ** 2 + (y - size / 2) ** 2;
+          if (candidate >= distance) continue;
+          distance = candidate;
+          closest = {
+            x: rect.left + (left + x + .5) * rect.width / canvas.width,
+            y: rect.bottom - (bottom + y + .5) * rect.height / canvas.height,
+          };
+        }
+      }
+      return closest;
+    },
     pick(event, rotation) {
       draw(rotation, -1, true);
       const rect = canvas.getBoundingClientRect();
@@ -252,6 +284,7 @@ export async function mountBrain(map) {
   let selected = -1;
   let renderer;
   let active = -1;
+  let tutorial;
 
   function update() {
     active = selected >= 0 ? selected : focused >= 0 ? focused : hovered;
@@ -262,7 +295,7 @@ export async function mountBrain(map) {
       labels[index].setAttribute('aria-expanded', String(expanded));
       skillLists[index].inert = !expanded;
     });
-    renderer?.draw(rotation, active);
+    renderer?.draw(rotation, map.dataset.brainTutorial === 'region' ? limbicSector : active);
   }
 
   function clearPreview() {
@@ -285,6 +318,31 @@ export async function mountBrain(map) {
     focused = -1;
     clearPreview();
     update();
+  }
+
+  function startTutorial() {
+    tutorial = mountBrainTutorial(map, {
+      hasBrain: Boolean(renderer),
+      showLimbic() {
+        rotation.yaw = 1.15;
+        rotation.tilt = -.27;
+        update();
+      },
+      limbicPoint() {
+        const point = renderer.sectorPoint(limbicSector, rotation);
+        update();
+        return point;
+      },
+      pinLimbic() {
+        selected = limbicSector;
+        update();
+      },
+      restoreMap(openingGame) {
+        tutorial = undefined;
+        if (openingGame) update();
+        else closeCard(selected);
+      },
+    });
   }
 
   cards.forEach((card, index) => {
@@ -330,6 +388,7 @@ export async function mountBrain(map) {
     console.warn('Brain Skills Map:', error);
     map.querySelector('#brain-instructions').textContent = 'Explore the regions and choose an available game.';
     update();
+    startTutorial();
     return;
   }
 
@@ -339,6 +398,7 @@ export async function mountBrain(map) {
   }
 
   function sampleCanvasHover(time) {
+    if (tutorial) return;
     if (!canvasPointer || time - lastHoverSample < hoverSampleInterval) return;
     lastHoverSample = time;
     hoverSamplePending = false;
@@ -361,6 +421,7 @@ export async function mountBrain(map) {
   }
 
   canvas.addEventListener('pointerdown', event => {
+    if (tutorial && map.dataset.brainTutorial !== 'drag') return;
     if (!event.isPrimary || event.button !== 0 || press) return;
     suppressClick = false;
     if (event.pointerType !== 'mouse') return;
@@ -400,6 +461,7 @@ export async function mountBrain(map) {
       clearCanvasHover();
       update();
     }
+    if (event.type === 'pointerup' && suppressClick) tutorial?.dragged();
   }
   canvas.addEventListener('pointerup', finishDrag);
   canvas.addEventListener('pointercancel', finishDrag);
@@ -413,6 +475,11 @@ export async function mountBrain(map) {
   canvas.addEventListener('click', event => {
     if (suppressClick || event.detail > 1) return;
     const hit = renderer.pick(event, rotation);
+    if (tutorial) {
+      if (hit === limbicSector) tutorial.selectedLimbic();
+      update();
+      return;
+    }
     if (selected === hit) {
       closeCard(hit);
     } else {
@@ -423,15 +490,16 @@ export async function mountBrain(map) {
     }
   });
   canvas.addEventListener('dblclick', () => {
-    if (!suppressClick && selected >= 0) closeCard(selected);
+    if (!tutorial && !suppressClick && selected >= 0) closeCard(selected);
   });
   stage.hidden = false;
   update();
-  const sizeObserver = new ResizeObserver(() => renderer.draw(rotation, active));
+  const sizeObserver = new ResizeObserver(update);
   sizeObserver.observe(canvas);
+  startTutorial();
   let previous = 0;
   function animate(time) {
-    const rotating = !motion.matches && !press && selected < 0 && previous > 0;
+    const rotating = !tutorial && !motion.matches && !press && selected < 0 && previous > 0;
     if (rotating) {
       rotation.yaw = (rotation.yaw + Math.min(time - previous, 50) * .00025) % (2 * Math.PI);
     }

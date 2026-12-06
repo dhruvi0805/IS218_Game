@@ -207,3 +207,78 @@ a.game-tile:hover { background: color-mix(in srgb, var(--sector) 46%, #091724); 
 @media (prefers-reduced-motion: reduce) {
   .brain-stage:not([hidden]) + .skill-sectors .skill-sector.is-active { animation: none; }
 }
+
+.brain-tutorial {
+  position: relative;
+  z-index: 3;
+  width: fit-content;
+  max-width: 32rem;
+  margin-block-start: .55rem;
+  padding: .55rem .75rem;
+  border: 1px solid #5480a5;
+  border-radius: .65rem;
+  background: #0c1d30;
+  color: #eef8ff;
+}
+.brain-tutorial .tutorial-message { margin: 0 0 .45rem; color: inherit; }
+.brain-tutorial button { padding: .32rem .6rem; font: inherit; font-size: .85rem; }
+.brain-tutorial .tutorial-skip { color: #d7ecff; background: transparent; }
+.tutorial-pointer {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  color: #eef8ff;
+  filter: drop-shadow(0 2px 5px #041220);
+}
+.tutorial-pointer::before {
+  content: '';
+  position: absolute;
+  inset: -.65rem auto auto -.65rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 2px solid #f2deff;
+  border-radius: 50%;
+  animation: tutorial-click 1.2s ease-out infinite;
+}
+.tutorial-mouse {
+  display: block;
+  width: 1.55rem;
+  height: 2.05rem;
+  margin: .4rem 0 0 .45rem;
+  border: 2px solid currentColor;
+  border-radius: .7rem;
+  background:
+    linear-gradient(90deg, #a4e8ff 50%, #253c55 50%) top / 100% 43% no-repeat,
+    #101e31;
+}
+.tutorial-arrows { display: none; }
+[data-brain-tutorial='drag'] .tutorial-pointer {
+  animation: tutorial-drag 1.6s ease-in-out infinite alternate;
+}
+[data-brain-tutorial='drag'] .tutorial-pointer::before { display: none; }
+[data-brain-tutorial='drag'] .tutorial-arrows {
+  display: block;
+  white-space: nowrap;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+[data-brain-tutorial='drag'] .tutorial-mouse { margin: .1rem auto 0; }
+[data-brain-tutorial='region'] [data-sector='1'] .sector-label,
+[data-brain-tutorial='memory'] [data-sector='1'] .game-tile {
+  outline: 2px solid #e0b9ff;
+  outline-offset: 2px;
+}
+.brain-stage:not([hidden]) + .skill-sectors .skill-sector.is-active:where([data-brain-tutorial] *) {
+  animation: none;
+}
+@keyframes tutorial-drag {
+  from { transform: translateX(-2.5rem); }
+  to { transform: translateX(1rem); }
+}
+@keyframes tutorial-click {
+  60%, 100% { transform: scale(1.45); opacity: .28; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-brain-tutorial='drag'] .tutorial-pointer,
+  .tutorial-pointer::before { animation: none; }
+}

@@ -27,7 +27,12 @@
   <nav class="brain-map holographic-map" id="brain-map" aria-labelledby="map-title" hidden>
     <header class="map-header">
       <h2 id="map-title" tabindex="-1">Brain Skills Map</h2>
-      <p id="brain-instructions">Hover over a brain region to preview its skills.<br>Click to pin or close its card.</p>
+      <p id="brain-instructions">Drag to rotate the brain. Select a region or its side tab to hold it still and see its games.</p>
+      <div class="brain-tutorial" hidden>
+        <p class="tutorial-message" role="status" aria-atomic="true"></p>
+        <button class="tutorial-next" type="button">Next</button>
+        <button class="tutorial-skip" type="button">Skip tutorial</button>
+      </div>
     </header>
     <div class="brain-stage" hidden>
       <canvas class="brain-model" aria-hidden="true"></canvas>
@@ -74,6 +79,9 @@
           <li><a class="game-tile" href="./reaction-speed.html">Reaction Speed</a></li>
         </ul>
       </section>
+    </div>
+    <div class="tutorial-pointer" aria-hidden="true" hidden>
+      <span class="tutorial-arrows">← →</span><span class="tutorial-mouse"></span>
     </div>
   </nav>
 </main>
