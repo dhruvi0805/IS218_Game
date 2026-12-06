@@ -420,9 +420,6 @@ export async function mountBrain(map) {
       focused = -1;
       selected = hit;
       update();
-      if (hit >= 0 && matchMedia('(max-width: 760px)').matches) {
-        cards[hit].scrollIntoView({ block: 'nearest' });
-      }
     }
   });
   canvas.addEventListener('dblclick', () => {

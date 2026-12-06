@@ -1,31 +1,50 @@
+body:has(.entry--map),
+.entry.entry--map {
+  min-height: 0;
+}
 .entry.entry--map {
   display: block;
   width: 100%;
   padding: 0;
 }
 .brain-map.holographic-map {
-  --map-padding: clamp(1rem, 3vw, 2rem);
-  --card-width: clamp(270px, 100%, 24rem);
+  --map-padding: clamp(.5rem, 2vmin, 1.5rem);
+  --map-gap: clamp(.35rem, 1.6vmin, 1rem);
+  --card-width: clamp(8rem, 14vw, 13rem);
+  --card-step: clamp(1.4rem, 4.5dvh, 2rem);
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  grid-template-columns: minmax(0, 1fr) var(--card-width);
-  grid-template-rows: auto 1fr;
-  align-items: center;
-  gap: 1.25rem;
+  height: 100vh;
+  height: 100dvh;
+  grid-template: "header ." auto "stage cards" minmax(0, 1fr) / minmax(0, 1fr) var(--card-width);
+  gap: var(--map-gap);
   padding: var(--map-padding);
-  overflow: clip;
   background: radial-gradient(ellipse at 36% 52%, #103752, transparent 58%), #070e1c;
 }
 .holographic-map::before { display: none; }
-.map-header { grid-column: 1 / -1; }
-.map-header h2 { margin: 0; font-size: clamp(1.8rem, 5vw, 3.4rem); letter-spacing: -.05em; }
-.map-header p { margin: .3rem 0 0; color: #aec8dd; }
-.brain-stage { position: relative; min-width: 0; }
+.map-header {
+  grid-area: header;
+  margin-block-start: 30px;
+  justify-self: start;
+  min-width: 0;
+  text-align: left;
+}
+.map-header h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, min(3vw, 6dvh), 2.8rem);
+  line-height: 1.05;
+  letter-spacing: -.05em;
+}
+.map-header p {
+  margin: calc(.3rem + 10px) 0 0;
+  color: #aec8dd;
+  font-size: clamp(.75rem, 2.7vmin, .95rem);
+  line-height: 1.3;
+}
+.brain-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; margin-inline-end: 8%; }
 .brain-model {
   display: block;
   width: 100%;
-  height: max(20rem, calc(100dvh - 13rem));
+  height: 100%;
   background: radial-gradient(ellipse at center, #1b6c942f, transparent 64%);
   touch-action: manipulation;
   cursor: grab;
@@ -33,8 +52,12 @@
 }
 .brain-model.is-over-sector { cursor: pointer; }
 .brain-model.is-dragging { cursor: grabbing; }
-.skill-sectors { display: grid; gap: .55rem; }
-.brain-stage[hidden] + .skill-sectors { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.skill-sectors { grid-area: cards; display: grid; gap: .4rem; }
+.brain-stage[hidden] + .skill-sectors {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+}
 .skill-sector {
   display: flex;
   flex-direction: column;
@@ -67,19 +90,18 @@
 }
 .skill-sector.is-active ul,
 .brain-stage[hidden] + .skill-sectors ul { order: -1; margin-top: .65rem; }
-.skill-sector.is-active .sector-label,
 .brain-stage[hidden] + .skill-sectors .sector-label { text-align: center; }
 .game-tile {
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: 4rem;
+  min-height: clamp(2.1rem, 10dvh, 4rem);
   height: 100%;
   padding: .45rem .3rem;
   border: 1px solid #405064;
   border-radius: 7px;
   text-align: center;
-  font-size: .83rem;
+  font-size: clamp(.72rem, 2.6vmin, .83rem);
   font-weight: 720;
   line-height: 1.2;
   overflow-wrap: anywhere;
@@ -96,35 +118,92 @@ a.game-tile:hover { background: color-mix(in srgb, var(--sector) 46%, #091724); 
   color: #a2aab6;
   cursor: default;
 }
-.brain-stage:not([hidden]) + .skill-sectors .skill-sector {
-  transition: transform 220ms ease, opacity 180ms ease, filter 180ms ease;
+/* Each card advances by one fifth of its height, leaving its label exposed. */
+.brain-stage:not([hidden]) + .skill-sectors {
+  align-self: center;
+  grid-template-rows: repeat(6, var(--card-step));
+  gap: 0;
+  padding-bottom: calc(4 * var(--card-step));
 }
+.skill-sector:nth-child(1) { --stack-row: 1; }
+.skill-sector:nth-child(2) { --stack-row: 2; }
+.skill-sector:nth-child(3) { --stack-row: 3; }
+.skill-sector:nth-child(4) { --stack-row: 4; }
+.skill-sector:nth-child(5) { --stack-row: 5; }
+.skill-sector:nth-child(6) { --stack-row: 6; }
+
 .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) {
-  opacity: .52;
+  grid-row: var(--stack-row);
+  grid-column: 1;
+  align-self: start;
+  height: calc(5 * var(--card-step));
+  padding: 0 .5rem;
   filter: grayscale(1);
 }
+.brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) .sector-label {
+  flex: none;
+  min-height: 0;
+  height: calc(var(--card-step) - 1px);
+  padding: 0;
+  font-size: clamp(.72rem, 2.6vmin, .9rem);
+  line-height: 1.1;
+}
 .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) ul {
-  visibility: hidden;
+  display: none;
 }
-@media (min-width: 761px) {
+.brain-stage:not([hidden]) + .skill-sectors .skill-sector.is-active {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: max(calc(var(--map-padding) + var(--card-width) + var(--map-gap)), calc(40% - 11.5rem));
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: min(23rem, 35%);
+  animation: reveal-sector 180ms ease-out;
+}
+@keyframes reveal-sector {
+  from { opacity: 0; transform: translateX(1rem); }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  .brain-stage:not([hidden]) + .skill-sectors { grid-row: 1 / -1; }
+}
+@media (max-height: 300px) {
+  .brain-map.holographic-map { --card-step: 1.15rem; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .brain-map.holographic-map {
+    --stack-size: calc(7 * var(--card-step));
+    grid-template: "header" auto "stage" minmax(0, 1fr) "cards" var(--stack-size) / minmax(0, 1fr);
+  }
+  .map-header h2 { font-size: clamp(1.2rem, 5.5vw, 2rem); }
+  .brain-stage { margin-inline-end: 0; }
+  .brain-stage[hidden] + .skill-sectors {
+    grid-area: 2 / 1 / -1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brain-stage[hidden] + .skill-sectors ul {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 4rem), 1fr));
+  }
+  .brain-stage:not([hidden]) + .skill-sectors {
+    align-self: start;
+    grid-template-rows: repeat(3, var(--card-step));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--map-gap);
+  }
+  .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active):nth-child(even) {
+    grid-column: 2;
+  }
+  .skill-sector:nth-child(-n + 2) { --stack-row: 1; }
+  .skill-sector:nth-child(n + 3):nth-child(-n + 4) { --stack-row: 2; }
+  .skill-sector:nth-child(n + 5) { --stack-row: 3; }
   .brain-stage:not([hidden]) + .skill-sectors .skill-sector.is-active {
-    --inset: max(0px, calc(50vw - var(--map-padding) - 50% - 380px));
-    transform: translateX(calc(-1 * var(--inset)));
+    inset-inline: 0;
+    inset-block: auto calc(var(--map-padding) + var(--stack-size) + var(--map-gap));
+    margin-inline: auto;
+    translate: none;
+    width: min(23rem, 100% - 2 * var(--map-padding));
   }
-  .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) {
-    --visible-strip: clamp(7rem, 11vw, 9rem);
-    transform: translateX(calc(100% + var(--map-padding) - var(--visible-strip)));
-  }
-  .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) .sector-label {
-    width: calc(var(--visible-strip) - 1rem);
-    overflow-wrap: anywhere;
-  }
-}
-@media (max-width: 760px) {
-  .brain-map.holographic-map { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  .brain-model { height: min(80vw, 390px); }
-  .brain-stage:not([hidden]) + .skill-sectors .skill-sector:not(.is-active) ul { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brain-stage:not([hidden]) + .skill-sectors .skill-sector { transition: none; }
+  .brain-stage:not([hidden]) + .skill-sectors .skill-sector.is-active { animation: none; }
 }
