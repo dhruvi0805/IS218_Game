@@ -1,6 +1,6 @@
 import { showBenchmark } from './results-benchmark.js';
 import { mountBackgroundBrain } from './brain.js';
-import { displayNameKey, xpKey } from './session.js';
+import { awardXp, displayNameKey } from './session.js';
 
 const shellMarkup = `
   <a class="brain-back" href="./" aria-label="Return to brain">←</a>
@@ -172,9 +172,8 @@ export function mountMinigame(root, game) {
         };
         run.abort();
         sessionStorage.setItem(resultKey, JSON.stringify(result));
-        const xp = Number(sessionStorage.getItem(xpKey)) || 0;
         try {
-          sessionStorage.setItem(xpKey, String(xp + result.xpEarned));
+          awardXp(game.brainSector, result.xpEarned);
         } catch (error) {
           sessionStorage.removeItem(resultKey);
           throw error;

@@ -1,5 +1,5 @@
 import { showBenchmark } from './results-benchmark.js';
-import { displayNameKey, xpKey } from './session.js';
+import { awardXp, displayNameKey } from './session.js';
 import { mountBackgroundBrain } from './brain.js';
 
 const questions = [
@@ -75,8 +75,7 @@ function showQuestion() {
 
 function finishChallenge() {
   const reward = score * xpPerAnswer;
-  const xp = Number(sessionStorage.getItem(xpKey)) || 0;
-  sessionStorage.setItem(xpKey, String(xp + reward));
+  awardXp(parietalSector, reward);
   const seconds = Math.ceil(elapsedMs / 1000);
   const time = [Math.floor(seconds / 60), seconds % 60]
     .map(part => String(part).padStart(2, '0')).join(':');

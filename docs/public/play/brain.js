@@ -114,10 +114,10 @@ function meshFromObj(source) {
   for (const { indices, sector } of triangles) {
     for (const index of indices) vertices.push(...points[index], ...normals[index], sector);
   }
-  return new Float32Array(vertices);
+  return { vertices: new Float32Array(vertices), points };
 }
 
-function createRenderer(canvas, mesh, isolateHighlight) {
+function createRenderer(canvas, { vertices, points }, isolateHighlight) {
   const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false, depth: true });
   if (!gl) throw new Error('WebGL unavailable.');
   const program = gl.createProgram();
@@ -134,7 +134,7 @@ function createRenderer(canvas, mesh, isolateHighlight) {
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
   for (const [name, size, offset] of [['position', 3, 0], ['normal', 3, 12], ['sector', 1, 24]]) {
     const location = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(location);
@@ -163,11 +163,29 @@ function createRenderer(canvas, mesh, isolateHighlight) {
     gl.uniform1f(uniforms.active, active);
     gl.uniform1f(uniforms.pixelRatio, ratio);
     gl.uniform1i(uniforms.picking, Number(picking));
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 7);
+    gl.drawArrays(gl.TRIANGLES, 0, vertices.length / 7);
   }
 
   return {
     draw,
+    lowerRightPoint({ yaw, tilt }) {
+      const cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw);
+      const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
+      let edge = -Infinity;
+      let right = 0, down = 0;
+      for (const [x, y, z] of points) {
+        const projectedX = cosYaw * x + sinYaw * z;
+        const projectedY = sinTilt * (cosYaw * z - sinYaw * x) - cosTilt * y;
+        if (projectedX + projectedY <= edge) continue;
+        edge = projectedX + projectedY;
+        right = projectedX;
+        down = projectedY;
+      }
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const scale = Math.min(width, height) * .46;
+      return { x: width / 2 + right * scale, y: height / 2 + down * scale };
+    },
     sectorPoint(index, rotation) {
       draw(rotation, -1, true);
       const rect = canvas.getBoundingClientRect();
@@ -263,6 +281,7 @@ export async function mountBackgroundBrain(canvas, signal) {
 export async function mountBrain(map) {
   const stage = map.querySelector('.brain-stage');
   const canvas = map.querySelector('canvas');
+  const totalXp = map.querySelector('.brain-total-xp');
   const cards = [...map.querySelectorAll('.skill-sector')];
   const labels = cards.map(card => card.querySelector('.sector-label'));
   const skillLists = cards.map(card => card.querySelector('ul'));
@@ -286,6 +305,14 @@ export async function mountBrain(map) {
   let active = -1;
   let tutorial;
 
+  function drawMap(highlight = active) {
+    if (!renderer) return;
+    renderer.draw(rotation, highlight);
+    const point = renderer.lowerRightPoint(rotation);
+    totalXp.style.setProperty('--xp-left', `${Math.round(stage.offsetLeft + point.x + 22)}px`);
+    totalXp.style.setProperty('--xp-top', `${Math.round(stage.offsetTop + point.y + 22)}px`);
+  }
+
   function update() {
     active = selected >= 0 ? selected : focused >= 0 ? focused : hovered;
     cards.forEach((card, index) => {
@@ -295,7 +322,7 @@ export async function mountBrain(map) {
       labels[index].setAttribute('aria-expanded', String(expanded));
       skillLists[index].inert = !expanded;
     });
-    renderer?.draw(rotation, map.dataset.brainTutorial === 'region' ? limbicSector : active);
+    drawMap(map.dataset.brainTutorial === 'region' ? limbicSector : active);
   }
 
   function clearPreview() {
@@ -407,7 +434,7 @@ export async function mountBrain(map) {
     if (hit !== dismissed) dismissed = -1;
     if (hit >= 0 && hit !== dismissed && selected < 0) {
       if (hovered === hit && hoverTimeout === undefined) {
-        renderer.draw(rotation, active);
+        drawMap();
         return;
       }
       clearPreview();
@@ -416,7 +443,7 @@ export async function mountBrain(map) {
     } else {
       scheduleRetraction();
       // The picking pass occupies the visible framebuffer until it is redrawn.
-      renderer.draw(rotation, active);
+      drawMap();
     }
   }
 
@@ -506,7 +533,7 @@ export async function mountBrain(map) {
     if (canvasPointer && time - lastHoverSample >= hoverSampleInterval && (rotating || hoverSamplePending)) {
       sampleCanvasHover(time);
     } else if (rotating) {
-      renderer.draw(rotation, active);
+      drawMap();
     }
     previous = time;
     requestAnimationFrame(animate);

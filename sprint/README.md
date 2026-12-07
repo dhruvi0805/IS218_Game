@@ -30,3 +30,4 @@ All minigames use the shared navy-blue palette in `docs/public/play/play.css`. K
 - [Sprint 11 — Word Scramble round 1](./11-word-scramble-round-1.md)
 - [Sprint 12 — Word Scramble rounds 2–5](./12-word-scramble-rounds-2-5.md)
 - [Sprint 13 — End-to-end playtest](./13-final-playtest.md)
+- [Sprint 14 — Show XP totals on the Brain Skills Map](./14-brain-map-xp-totals.md)

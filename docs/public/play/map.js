@@ -1,5 +1,5 @@
 import { mountBrain } from './brain.js';
-import { displayNameKey, xpKey } from './session.js';
+import { displayNameKey, readXp } from './session.js';
 
 const map = document.getElementById('brain-map');
 const welcome = document.getElementById('welcome');
@@ -13,9 +13,21 @@ const error = document.getElementById('entry-error');
 let creatingAccount = false;
 let mapShown = false;
 
+const totalXp = document.getElementById('total-xp');
+const sectorCounters = map.querySelectorAll('.sector-xp');
+
+function updateXp() {
+  const { total, sectors } = readXp();
+  totalXp.textContent = total.toLocaleString();
+  sectorCounters.forEach(counter => {
+    const sector = counter.closest('[data-sector]').dataset.sector;
+    counter.textContent = `${(sectors[sector] ?? 0).toLocaleString()} XP`;
+  });
+  map.style.setProperty('--glow', Math.min(1, total / 1000));
+}
+
 function showMap() {
-  const xp = Number(sessionStorage.getItem(xpKey)) || 0;
-  map.style.setProperty('--glow', Math.min(1, xp / 1000));
+  updateXp();
   welcome.hidden = true;
   document.body.classList.remove('sign-in-page');
   map.hidden = false;
@@ -58,3 +70,7 @@ modeSwitch.addEventListener('click', () => {
 });
 
 if (sessionStorage.getItem(displayNameKey)) showMap();
+
+addEventListener('pageshow', () => {
+  if (mapShown) updateXp();
+});

@@ -41,6 +41,27 @@ body:has(.entry--map),
   line-height: 1.3;
 }
 .brain-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; margin-inline-end: 8%; }
+.brain-total-xp {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: var(--map-padding);
+  inset-inline-end: var(--map-padding);
+  margin: 0;
+  padding: .3rem .55rem;
+  border: 1px solid #405b72;
+  border-radius: 7px;
+  background: #0c1729;
+  color: #eaf6ff;
+  font-size: .83rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.brain-stage:not([hidden]) ~ .brain-total-xp {
+  inset: min(var(--xp-top, 100%), calc(100% - 2.4rem)) auto auto
+    min(var(--xp-left, 100%), calc(100% - var(--map-padding) - 8rem));
+}
 .brain-model {
   display: block;
   width: 100%;
@@ -73,11 +94,23 @@ body:has(.entry--map),
   box-shadow: 0 0 18px color-mix(in srgb, var(--sector) 34%, transparent);
 }
 .sector-label, .sector-label:hover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
   text-align: left;
   padding: .35rem 0;
   width: 100%;
   background: transparent;
   color: var(--sector);
+}
+.sector-xp {
+  flex: none;
+  margin-inline-start: auto;
+  color: #eaf6ff;
+  font-size: .78em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .skill-sector ul {
   display: grid;
@@ -90,7 +123,6 @@ body:has(.entry--map),
 }
 .skill-sector.is-active ul,
 .brain-stage[hidden] + .skill-sectors ul { order: -1; margin-top: .65rem; }
-.brain-stage[hidden] + .skill-sectors .sector-label { text-align: center; }
 .game-tile {
   display: grid;
   place-items: center;
@@ -176,6 +208,9 @@ a.game-tile:hover { background: color-mix(in srgb, var(--sector) 46%, #091724); 
   }
   .map-header h2 { font-size: clamp(1.2rem, 5.5vw, 2rem); }
   .brain-stage { margin-inline-end: 0; }
+  .brain-stage:not([hidden]) ~ .brain-total-xp {
+    inset-block-start: min(var(--xp-top, 100%), calc(100% - var(--stack-size) - 2.4rem));
+  }
   .brain-stage[hidden] + .skill-sectors {
     grid-area: 2 / 1 / -1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
