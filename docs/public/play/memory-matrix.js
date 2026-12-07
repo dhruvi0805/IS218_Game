@@ -155,7 +155,5 @@ mountMinigame(document.querySelector('#memory-matrix'), {
   perfectMessage: 'You had every pattern locked in.',
   name: 'Memory Matrix',
   instructions: 'Watch the highlighted tiles, then recreate the pattern and submit before the next one appears.',
-  completionXp: 10,
-  performanceXp: 20,
   start: startRun,
 });

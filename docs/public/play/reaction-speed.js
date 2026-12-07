@@ -8,8 +8,6 @@ mountMinigame(document.querySelector('#reaction-speed'), {
   benchmark: { metric: { label: 'Average reaction time', unit: ' ms', lowerIsBetter: true } },
   name: 'Reaction Speed',
   instructions: 'Stage 1 of 3 · Don’t Blink. Wait for GO, then click or press Enter as quickly as you can. Five attempts are available in this preview.',
-  completionXp: 0,
-  performanceXp: 0,
   start(run) {
     startDontBlink(run, run.finish);
   },

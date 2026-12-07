@@ -10,7 +10,6 @@ const questions = [
   { sequence: '1, 1, 2, 3, 5', answer: 8, rule: 'Add the previous two numbers.' },
 ];
 
-const xpPerAnswer = 50;
 const parietalSector = 3;
 const questionTimeMs = 20_000;
 const explanationTimeMs = 2_500;
@@ -74,15 +73,14 @@ function showQuestion() {
 }
 
 function finishChallenge() {
-  const reward = score * xpPerAnswer;
-  awardXp(parietalSector, reward);
+  awardXp(parietalSector, score);
   const seconds = Math.ceil(elapsedMs / 1000);
   const time = [Math.floor(seconds / 60), seconds % 60]
     .map(part => String(part).padStart(2, '0')).join(':');
   elements['result-score'].textContent = `${Math.round(score / questions.length * 100)}%`;
   elements['result-time'].textContent = time;
   showBenchmark(document.querySelector('[data-benchmark]'), { label: 'Score', value: score });
-  elements['result-xp'].textContent = `+${reward} XP`;
+  elements['result-xp'].textContent = `+${score} XP`;
   elements['training-brain'].dataset.highlightSector = parietalSector;
   elements['results-brain'].append(elements['training-brain']);
   elements.training.hidden = true;

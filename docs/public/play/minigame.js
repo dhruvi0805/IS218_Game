@@ -158,13 +158,12 @@ export function mountMinigame(root, game) {
       },
       finish({ score, maxScore, accuracy, correctCount, incorrectCount, statistics = {}, recap, benchmarkValue }) {
         if (run.signal.aborted) return;
-        const performanceRatio = maxScore > 0 ? Math.min(1, Math.max(0, score / maxScore)) : 0;
         const result = {
           minigameId: game.minigameId,
           skillId: game.skillId,
           score, maxScore, accuracy, correctCount, incorrectCount,
           durationSeconds: Math.ceil((performance.now() - startedAt) / 1000),
-          xpEarned: game.completionXp + Math.round(game.performanceXp * performanceRatio),
+          xpEarned: score,
           completed: true,
           statistics,
           recap,
