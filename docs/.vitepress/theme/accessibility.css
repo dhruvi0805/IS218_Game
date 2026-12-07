@@ -1,0 +1,10 @@
+:root {
+  --vp-code-lang-color: var(--vp-c-text-2);
+}
+
+:root:not(.dark) {
+  --vp-code-lang-color: #626268;
+  --vp-button-brand-bg: #526dc4;
+  --vp-button-brand-hover-bg: #4762b7;
+  --vp-button-brand-active-bg: #4059a7;
+}

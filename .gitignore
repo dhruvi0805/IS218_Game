@@ -5,3 +5,8 @@ __pycache__/
 .pytest_cache/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+playwright-report/
+test-results/
+pytest-results.xml
+.mypy_cache/
+.ruff_cache/
