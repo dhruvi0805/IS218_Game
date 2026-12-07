@@ -73,7 +73,7 @@ body:has(.entry--map),
 }
 .brain-model.is-over-sector { cursor: pointer; }
 .brain-model.is-dragging { cursor: grabbing; }
-.skill-sectors { grid-area: cards; display: grid; gap: .4rem; }
+.skill-sectors { grid-area: cards; display: grid; min-width: 0; gap: .4rem; }
 .brain-stage[hidden] + .skill-sectors {
   grid-column: 1 / -1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -98,6 +98,7 @@ body:has(.entry--map),
   align-items: center;
   justify-content: space-between;
   gap: .35rem;
+  overflow-wrap: anywhere;
   text-align: left;
   padding: .35rem 0;
   width: 100%;
@@ -154,6 +155,7 @@ a.game-tile:hover { background: color-mix(in srgb, var(--sector) 46%, #091724); 
 .brain-stage:not([hidden]) + .skill-sectors {
   align-self: center;
   grid-template-rows: repeat(6, var(--card-step));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding-bottom: calc(4 * var(--card-step));
 }
